@@ -1,0 +1,26 @@
+{
+    "short_name": "Lipa Deni",
+    "name": "Lipa Deni: Simamia Madeni Yako",
+    "icons": [
+      {
+        "src": "icons/icon-192x192.png",
+        "type": "image/png",
+        "sizes": "192x192"
+      },
+      {
+        "src": "icons/icon-512x512.png",
+        "type": "image/png",
+        "sizes": "512x512",
+        "purpose": "any maskable"
+      }
+    ],
+    "start_url": ".",
+    "display": "standalone",
+    "theme_color": "#0056b3",
+    "background_color": "#ffffff",
+    "orientation": "portrait",
+    "description": "Mfumo rahisi wa kufuatilia na kulipa madeni kwa wakati.",
+    "lang": "sw",
+    "dir": "ltr",
+    "categories": ["finance", "productivity"]
+  }

@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="sw" translate="no">
+<head>
+    <meta charset="UTF-8">
+    <!-- Inahakikisha app inakaa vizuri kwenye kioo cha simu -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Lipa Deni </title>
+    
+    <style>
+        /* Rangi kuu na vipimo vya app */
+        :root { --primary: #6366f1; --success: #10b981; --danger: #ef4444; --bg: #e2e8f0; --app-w: 450px; }
+        
+        /* Mpangilio wa jumla wa muonekano */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+        
+        /* Inatengeneza background ya kijivu na kuweka app katikati */
+        body { background-color: var(--bg); display: flex; justify-content: center; min-height: 100vh; }
+        
+        /* Box kuu la App (Mobile frame) */
+        .app-container { 
+            width: 100%; 
+            max-width: var(--app-w); 
+            background: #f8fafc; 
+            position: relative; 
+            padding-bottom: 100px; 
+            box-shadow: 0 0 40px rgba(0,0,0,0.2); 
+            min-height: 100vh;
+        }
+
+        /* Sehemu ya juu yenye rangi ya bluu */
+        .app-header { background: var(--primary); color: white; padding: 40px 20px 100px; border-bottom-left-radius: 30px; border-bottom-right-radius: 30px; text-align: center; position: relative; }
+        
+        /* Vitufe vya lugha juu kulia */
+        .lang-container { position: absolute; top: 15px; right: 15px; display: flex; gap: 8px; }
+        .lang-btn { padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.4); background: rgba(255,255,255,0.1); color: white; cursor: pointer; font-size: 0.75rem; }
+        .lang-btn.active { background: white; color: var(--primary); font-weight: bold; }
+
+        /* Kadi ya Deni Kuu (Inayoelea) */
+        .wallet-card { background: white; margin: -60px 20px 25px; padding: 35px; border-radius: 24px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); text-align: center; position: relative; z-index: 5; }
+        
+        /* Sehemu za kurasa (Mwanzo, Lipa, n.k.) - Zimejificha kwa default */
+        .section { display: none; padding: 20px; animation: slideUp 0.3s ease-out; }
+        .section.active { display: block; } /* Hii inaonyesha ukurasa husika */
+
+        /* Kadi za madeni mmoja mmoja kwenye orodha */
+        .item-card { background: white; padding: 18px; border-radius: 15px; display: flex; justify-content: space-between; align-items: center; border: 1px solid rgba(0,0,0,0.05); margin-bottom: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+
+        /* Style ya input box na dropdowns */
+        input, select { width: 100%; padding: 16px; margin-bottom: 15px; border-radius: 12px; border: 1px solid #cbd5e1; font-size: 1rem; outline: none; }
+        
+        /* Kitufe kikuu (Blue/Green) */
+        .btn-main { width: 100%; padding: 18px; border: none; border-radius: 14px; font-weight: bold; font-size: 1rem; cursor: pointer; color: white; transition: 0.3s; }
+        .btn-main:active { transform: scale(0.98); }
+
+        /* Menu ya chini (Navigation) */
+        .bottom-nav { position: fixed; bottom: 0; width: 100%; max-width: var(--app-w); background: #0f172a; display: flex; padding: 15px 0 30px; border-top-left-radius: 25px; border-top-right-radius: 25px; z-index: 100; }
+        .nav-link { flex: 1; text-align: center; color: #94a3b8; text-decoration: none; font-size: 0.85rem; }
+        .nav-link.active { color: #fff; font-weight: bold; }
+
+        /* Uhuishaji wakati wa kubadilisha kurasa */
+        @keyframes slideUp { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- HEADER: Jina la app na machaguo ya lugha -->
+        <div class="app-header">
+            <div class="lang-container">
+                <button id="lang-sw" class="lang-btn active" onclick="setLang('sw')">SW</button>
+                <button id="lang-en" class="lang-btn" onclick="setLang('en')">EN</button>
+            </div>
+            <h2 style="font-weight: 800;">Lipa Deni Pro</h2>
+        </div>
+
+        <!-- WALLET: Inanyesha deni la jumla -->
+        <div class="wallet-card">
+            <p id="txt-total-label" style="color: #64748b; font-size: 0.9rem;">DENI KUU LILILOPO</p>
+            <div id="total-display" style="font-size: 2.3rem; font-weight: 900; color: var(--danger);">TSh 0</div>
+        </div>
+
+        <!-- PAGE: MWANZO (Orodha ya wadaiwa) -->
+        <div id="home" class="section active">
+            <h4 id="txt-home-title" style="margin-bottom:15px;">Orodha ya Madeni</h4>
+            <div id="list-container"></div>
+        </div>
+
+        <!-- PAGE: LIPA (Fomu ya kupokea pesa) -->
+        <div id="pay" class="section">
+            <h4 id="txt-pay-title">Pokea Malipo</h4><br>
+            <select id="pay-select"></select> <!-- Dropdown ya kuchagua mteja -->
+            <input type="number" id="pay-amount" placeholder="Kiasi cha kulipa">
+            <button id="btn-do-pay" class="btn-main" onclick="doPayment()" style="background:var(--success);">Lipa & Toa Risiti</button>
+        </div>
+
+        <!-- PAGE: HISTORIA (Malipo yaliyopita na Print Ripoti) -->
+        <div id="history" class="section">
+            <h4 id="txt-hist-title">Historia ya Malipo</h4><br>
+            <!-- Kitufe cha kuprint historia nzima kama PDF -->
+            <button id="btn-print-hist" class="btn-main" onclick="printReport()" style="background:#1e293b; margin-bottom: 15px;">Print Ripoti ya Historia</button>
+            <div id="history-list"></div>
+        </div>
+
+        <!-- PAGE: USAJILI (Kuongeza mteja mpya) -->
+        <div id="add" class="section">
+            <h4 id="txt-add-title">Sajili Mteja Mpya</h4><br>
+            <input type="text" id="c-name" placeholder="Jina la mteja">
+            <input type="text" id="c-serv" placeholder="Huduma/Bidhaa">
+            <input type="number" id="c-debt" placeholder="Kiasi cha deni">
+            <button id="btn-save" class="btn-main" onclick="save()" style="background:var(--primary);">Hifadhi Mteja</button>
+            <!-- Kitufe cha kufuta data zote -->
+            <button id="btn-reset" onclick="resetAll()" style="margin-top:50px; color:#94a3b8; background:none; border:none; width:100%; cursor:pointer; text-decoration: underline;">Futa Data Zote</button>
+        </div>
+
+        <!-- NAVIGATION: Menu ya chini -->
+        <nav class="bottom-nav">
+            <a href="#" class="nav-link active" onclick="show('home', this)" id="nav-home">Mwanzo</a>
+            <a href="#" class="nav-link" onclick="show('pay', this)" id="nav-pay">Lipa</a>
+            <a href="#" class="nav-link" onclick="show('history', this)" id="nav-hist">Historia</a>
+            <a href="#" class="nav-link" onclick="show('add', this)" id="nav-add">+ Sajili</a>
+        </nav>
+    </div>
+
+    <script>
+        // Pakia data kutoka LocalStorage (kama zipo)
+        let debtors = JSON.parse(localStorage.getItem('debtors')) || [];
+        let payments = JSON.parse(localStorage.getItem('payments')) || [];
+        let currentLang = localStorage.getItem('lang') || 'sw';
+
+        // Kamusi ya lugha zote mbili
+        const translations = {
+            sw: {
+                total: "DENI KUU LILILOPO", homeT: "Orodha ya Madeni", payT: "Pokea Malipo", histT: "Historia ya Malipo",
+                addT: "Sajili Mteja Mpya", navH: "Mwanzo", navP: "Lipa", navHi: "Historia", navA: "+ Sajili",
+                btnP: "Lipa & Toa Risiti", btnPr: "Print Ripoti ya Historia", btnS: "Hifadhi Mteja", btnR: "Futa Data Zote",
+                phN: "Jina la mteja", phS: "Huduma/Bidhaa", phD: "Kiasi cha deni", phA: "Kiasi cha kulipa",
+                noD: "Hakuna madeni", noH: "Hakuna historia", overD: "Kiasi kimezidi deni!"
+            },
+            en: {
+                total: "TOTAL DEBT", homeT: "Debt List", payT: "Receive Payment", histT: "History",
+                addT: "Register Customer", navH: "Home", navP: "Pay", navHi: "History", navA: "+ Add",
+                btnP: "Pay & Print Receipt", btnPr: "Print Report", btnS: "Save Customer", btnR: "Clear Data",
+                phN: "Customer name", phS: "Service/Product", phD: "Debt amount", phA: "Payment amount",
+                noD: "No debts found", noH: "No history found", overD: "Amount exceeds debt!"
+            }
+        };
+
+        // Kazi ya kubadilisha lugha (SW/EN)
+        function setLang(l) {
+            currentLang = l;
+            localStorage.setItem('lang', l);
+            document.getElementById('lang-sw').classList.toggle('active', l === 'sw');
+            document.getElementById('lang-en').classList.toggle('active', l === 'en');
+            updateUI();
+        }
+
+        // Kazi ya kuhuisha maandishi yote ya app (UI)
+        function updateUI() {
+            const t = translations[currentLang];
+            document.getElementById('txt-total-label').innerText = t.total;
+            document.getElementById('txt-home-title').innerText = t.homeT;
+            document.getElementById('txt-pay-title').innerText = t.payT;
+            document.getElementById('txt-hist-title').innerText = t.histT;
+            document.getElementById('txt-add-title').innerText = t.addT;
+            document.getElementById('nav-home').innerText = t.navH;
+            document.getElementById('nav-pay').innerText = t.navP;
+            document.getElementById('nav-hist').innerText = t.navHi;
+            document.getElementById('nav-add').innerText = t.navA;
+            document.getElementById('btn-do-pay').innerText = t.btnP;
+            document.getElementById('btn-print-hist').innerText = t.btnPr;
+            document.getElementById('btn-save').innerText = t.btnS;
+            document.getElementById('btn-reset').innerText = t.btnR;
+            document.getElementById('c-name').placeholder = t.phN;
+            document.getElementById('c-serv').placeholder = t.phS;
+            document.getElementById('c-debt').placeholder = t.phD;
+            document.getElementById('pay-amount').placeholder = t.phA;
+            refresh();
+        }
+
+        // Kazi ya kupanga upya orodha ya wadaiwa na historia
+        function refresh() {
+            let total = 0;
+            let listHtml = "";
+            let historyHtml = "";
+            let options = "";
+
+            // Pitia kila mteja na uwaweke kwenye orodha ya "Mwanzo"
+            debtors.forEach(item => {
+                let bal = parseFloat(item.balance) || 0;
+                if(bal > 0) {
+                    total += bal;
+                    listHtml += `<div class="item-card"><div><b>${item.name}</b><br><small style="color:gray">${item.service}</small></div><b style="color:var(--danger)">TSh ${bal.toLocaleString()}</b></div>`;
+                    options += `<option value="${item.id}">${item.name} (TSh ${bal.toLocaleString()})</option>`;
+                }
+            });
+
+            // Pitia malipo na uyaweke kwenye historia (kutoka jipya kwenda la zamani)
+            payments.slice().reverse().forEach(p => {
+                historyHtml += `<div class="item-card"><div><b>${p.name}</b><br><small style="color:gray">${p.date}</small></div><b style="color:var(--success)">+TSh ${p.amount.toLocaleString()}</b></div>`;
+            });
+
+            // Weka data kwenye HTML
+            document.getElementById('total-display').innerText = "TSh " + total.toLocaleString();
+            document.getElementById('list-container').innerHTML = listHtml || `<p style="text-align:center; padding:20px;">${translations[currentLang].noD}</p>`;
+            document.getElementById('history-list').innerHTML = historyHtml || `<p style="text-align:center; padding:20px;">${translations[currentLang].noH}</p>`;
+            document.getElementById('pay-select').innerHTML = options;
+            
+            // Hifadhi mabadiliko kwenye storage ya kifaa
+            localStorage.setItem('debtors', JSON.stringify(debtors));
+            localStorage.setItem('payments', JSON.stringify(payments));
+        }
+
+        // KAZI YA PRINT RISITI (PDF): Inafanya kazi simu na computer
+        function printSingleReceipt(name, service, amount, balance) {
+            let win = window.open('', '', 'height=700,width=900');
+            win.document.write(`
+                <html><head><style>
+                    body { font-family: sans-serif; padding: 40px; }
+                    .box { border: 2px dashed #333; padding: 30px; max-width: 350px; margin: auto; }
+                    h2 { text-align: center; color: #6366f1; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+                    .row { display: flex; justify-content: space-between; margin: 15px 0; font-size: 16px; }
+                    .bold { font-weight: bold; }
+                </style></head><body>
+                <div class="box">
+                    <h2>LIPA DENI PRO</h2>
+                    <p style="text-align:center">RISITI YA MALIPO</p><br>
+                    <div class="row"><span>Mteja:</span> <span class="bold">${name}</span></div>
+                    <div class="row"><span>Huduma:</span> <span class="bold">${service}</span></div>
+                    <div class="row"><span>Kiasi:</span> <span class="bold">TSh ${amount.toLocaleString()}</span></div>
+                    <div class="row"><span>Baki:</span> <span class="bold" style="color:red">TSh ${balance.toLocaleString()}</span></div>
+                    <div class="row" style="font-size:12px; color:gray"><span>Tarehe:</span> <span>${new Date().toLocaleString()}</span></div>
+                    <hr>
+                    <p style="text-align:center; margin-top:20px;">ASANTE NA KARIBU TENA!</p>
+                </div>
+                </body></html>
+            `);
+            win.document.close();
+            setTimeout(() => { win.print(); }, 500); // Fungua kioo cha print (chagua Save as PDF hapa)
+        }
+
+        // KAZI YA PRINT RIPOTI YA HISTORIA (PDF)
+        function printReport() {
+            if(payments.length === 0) return alert("Historia tupu!");
+            let win = window.open('', '', 'height=600,width=800');
+            win.document.write(`
+                <html><head><style>
+                    body { padding: 30px; font-family: sans-serif; }
+                    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+                    th, td { border: 1px solid #ccc; padding: 12px; text-align: left; }
+                    th { background: #f1f5f9; }
+                    h2 { text-align: center; color: #333; }
+                </style></head><body>
+                    <h2>RIPOTI YA MALIPO YOTE</h2>
+                    <p>Tarehe ya Ripoti: ${new Date().toLocaleDateString()}</p>
+                    <table>
+                        <thead><tr><th>Tarehe</th><th>Mteja</th><th>Kiasi kilicholipwa</th></tr></thead>
+                        <tbody>
+            `);
+            payments.forEach(p => {
+                win.document.write(`<tr><td>${p.date}</td><td>${p.name}</td><td>TSh ${p.amount.toLocaleString()}</td></tr>`);
+            });
+            win.document.write(`</tbody></table></body></html>`);
+            win.document.close();
+            setTimeout(() => { win.print(); }, 500);
+        }
+
+        // Kazi ya kuhifadhi mteja mpya (Save)
+        function save() {
+            let n = document.getElementById('c-name').value;
+            let s = document.getElementById('c-serv').value;
+            let d = document.getElementById('c-debt').value;
+            if(n && d > 0) {
+                // Ongeza mteja kwenye array
+                debtors.push({ id: Date.now(), name: n, service: s, balance: parseFloat(d) });
+                // Safisha input boxes
+                document.getElementById('c-name').value = ''; document.getElementById('c-serv').value = ''; document.getElementById('c-debt').value = '';
+                updateUI(); // Refresh muonekano
+                alert("Mteja amesajiliwa!");
+            }
+        }
+
+        // Kazi ya kuchakata malipo (Lipa)
+        function doPayment() {
+            let id = document.getElementById('pay-select').value;
+            let amt = parseFloat(document.getElementById('pay-amount').value);
+            let idx = debtors.findIndex(x => x.id == id);
+            
+            if(idx !== -1 && amt > 0) {
+                if(amt > debtors[idx].balance) return alert(translations[currentLang].overD);
+                
+                // Punguza deni
+                debtors[idx].balance -= amt;
+                // Ongeza kwenye historia ya malipo
+                payments.push({ name: debtors[idx].name, amount: amt, date: new Date().toLocaleString() });
+                
+                // Toa risiti ya PDF moja kwa moja
+                printSingleReceipt(debtors[idx].name, debtors[idx].service, amt, debtors[idx].balance);
+                
+                document.getElementById('pay-amount').value = '';
+                updateUI();
+            }
+        }
+
+        // Kazi ya kubadilisha kurasa (Navigation)
+        function show(id, el) {
+            // Ficha kurasa zote
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            // Onyesha ukurasa ulioguswa
+            document.getElementById(id).classList.add('active');
+            // Badilisha rangi ya menu ya chini
+            document.querySelectorAll('.nav-link').forEach(n => n.classList.remove('active'));
+            el.classList.add('active');
+        }
+
+        // Kazi ya kufuta data zote
+        function resetAll() {
+            if(confirm("Je, una uhakika wa kufuta kila kitu?")) { 
+                localStorage.clear(); 
+                location.reload(); 
+            }
+        }
+
+        // Kuanzisha app
+        updateUI();
+    </script>
+</body>
+</html>
